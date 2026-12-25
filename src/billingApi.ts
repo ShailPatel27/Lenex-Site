@@ -1,3 +1,12 @@
+export type Period = 'monthly' | 'yearly';
+export type Offer = {
+  period: Period;
+  amount: number;
+  currency: string;
+  quota: number;
+  cycles: number;
+  available: boolean;
+};
 export type Account = {
   email: string;
   session: string;
@@ -6,7 +15,8 @@ export type Account = {
   remaining: number;
   test: boolean;
   status: string;
-  offer?: { amount: number; currency: string; quota: number; cycles: number };
+  offers?: Offer[];
+  period?: Period | null;
   subscription?: string;
   end?: number;
   canCheckout: boolean;
@@ -87,17 +97,36 @@ function loadCheckout(): Promise<Gateway> {
   });
 }
 
-export async function checkout(account: Account) {
-  const pilot = account.test === false && account.offer?.amount === 100 &&
-    account.offer.currency === 'INR' && account.offer.cycles === 1;
-  if (!account.canCheckout || (!account.test && !pilot)) {
-    throw new Error('No eligible checkout. Refresh your account to review your plan.');
+export async function checkout(account: Account, offer: Offer) {
+  const yearly = offer.period === 'yearly';
+  if (
+    !account.canCheckout ||
+    !offer.available ||
+    offer.currency !== 'USD' ||
+    !['monthly', 'yearly'].includes(offer.period) ||
+    offer.amount !== (yearly ? 4500 : 500) ||
+    offer.cycles !== (yearly ? 10 : 120)
+  ) {
+    throw new Error('Refresh the page to check the latest plan terms.');
   }
   const Razorpay = await loadCheckout();
-  const order = await api<{ key: string; subscription: string; email: string; amount?: number; currency?: string; cycles?: number }>('checkout', account.session);
-  if (order.email !== account.email ||
-      !order.key.startsWith(account.test ? 'rzp_test_' : 'rzp_live_') ||
-      (pilot && (order.amount !== 100 || order.currency !== 'INR' || order.cycles !== 1))) {
+  const order = await api<{
+    key: string;
+    subscription: string;
+    email: string;
+    amount: number;
+    currency: string;
+    period: Period;
+    cycles: number;
+  }>('checkout', account.session, { period: offer.period });
+  if (
+    order.email !== account.email ||
+    !order.key.startsWith(account.test ? 'rzp_test_' : 'rzp_live_') ||
+    order.period !== offer.period ||
+    order.amount !== offer.amount ||
+    order.cycles !== offer.cycles ||
+    order.currency !== offer.currency
+  ) {
     throw new Error('Your checkout details changed. Reload to review them before continuing.');
   }
   return new Promise<Result | null>((resolve) => {
@@ -105,7 +134,7 @@ export async function checkout(account: Account) {
       key: order.key,
       subscription_id: order.subscription,
       name: 'Lenex',
-      description: pilot ? 'Code Insights Plus · One month · ₹1' : 'Code Insights Plus · Monthly',
+      description: yearly ? 'Code Insights Plus · US$45 yearly' : 'Code Insights Plus · US$5 monthly',
       prefill: { email: order.email },
       theme: { color: '#107956' },
       modal: { ondismiss: () => resolve(null) },

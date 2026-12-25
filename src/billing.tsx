@@ -14,7 +14,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { type Account, api, checkout, SignInRequired } from './billingApi';
+import { type Account, type Offer, type Period, api, checkout, SignInRequired } from './billingApi';
 import './billing.css';
 
 if (window.self !== window.top) throw new Error('Open billing directly on lenex.dev.');
@@ -74,6 +74,43 @@ function Usage({ account }: { account: Account }) {
   );
 }
 
+function Plans({
+  plans,
+  selected,
+  choose,
+}: {
+  plans: Offer[];
+  selected?: Period;
+  choose?: (period: Period) => void;
+}) {
+  return (
+    <div className="prices" aria-label="Billing options">
+      {plans.map((plan) => {
+        const yearly = plan.period === 'yearly';
+        const content = (
+          <>
+            <strong>{yearly ? 'Yearly' : 'Monthly'}</strong>
+            <span>US${plan.amount / 100}</span>
+            <small>{yearly ? 'Save 25%' : 'Billed monthly'}</small>
+          </>
+        );
+        return choose ? (
+          <button
+            key={plan.period}
+            disabled={!plan.available}
+            aria-pressed={plan.period === selected}
+            onClick={() => choose(plan.period)}
+          >
+            {content}
+          </button>
+        ) : (
+          <div key={plan.period}>{content}</div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Billing() {
   const [availability, setAvailability] = useState<'checking' | 'preview' | 'ready'>('checking');
   const [account, setAccount] = useState<Account>();
@@ -82,15 +119,13 @@ function Billing() {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const offer = account?.offer;
-  const amount =
-    offer &&
-    new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: offer.currency,
-      minimumFractionDigits: 0,
-    }).format(offer.amount / 100);
-  const pilot = account?.test === false && offer?.cycles === 1;
+  const [publicPlans, setPublicPlans] = useState<Offer[]>([]);
+  const [selected, setSelected] = useState<Period>('monthly');
+  const plans = account?.offers ?? publicPlans;
+  const fixed = account?.paid || account?.status === 'created' || account?.canCancel;
+  const offer = plans.find((o) => o.period === (fixed ? account?.period : selected));
+  const amount = offer && 'US$' + offer.amount / 100;
+  const checkoutOpen = plans.some((o) => o.available);
   const active = account?.paid;
   const stopped = account?.renewalStopped;
   const end = account?.end && date(account.end);
@@ -134,10 +169,15 @@ function Billing() {
         signal: AbortSignal.timeout(10000),
       });
       if (!probe.ok) throw new Error('We could not check billing availability. Please try again.');
-      if (!probe.headers.get('Content-Type')?.includes('application/json') || !(await probe.json()).ready) {
+      const status = probe.headers.get('Content-Type')?.includes('application/json')
+        ? await probe.json()
+        : null;
+      if (!status?.ready) {
         setAvailability('preview');
         return;
       }
+      setPublicPlans(status.offers ?? []);
+      setSelected(status.offers?.find((o: Offer) => o.available)?.period ?? 'monthly');
       setAvailability('ready');
       if (failedLogin) throw new Error('Google sign-in was cancelled or expired. Please try again.');
       if (code) await api('exchange', '', { code });
@@ -155,9 +195,9 @@ function Billing() {
   }, []);
 
   function pay() {
-    if (!account || busy) return;
+    if (!account || busy || !offer || !offer.available) return;
     void run('Opening secure checkout…', async () => {
-      const result = await checkout(account);
+      const result = await checkout(account, offer);
       if (!result) {
         await refresh(account);
         setNotice('Checkout closed. You can review your plan here at any time.');
@@ -252,11 +292,13 @@ function Billing() {
 
         {availability === 'preview' && (
           <section className="panel guest">
-            <span className="icon"><Sparkles /></span>
+            <span className="icon">
+              <Sparkles />
+            </span>
             <h2>Code Insights billing is coming soon</h2>
             <p>
-              You can use the Python reference in VS Code without an account. When billing opens,
-              you’ll be able to check your Ask AI usage and manage your subscription here.
+              You can use the Python reference in VS Code without an account. When billing opens, you’ll be
+              able to check your Ask AI usage and manage your subscription here.
             </p>
             <a href="/#experience" className="primary">
               Explore Code Insights <ArrowRight />
@@ -269,10 +311,16 @@ function Billing() {
             <span className="icon">
               <LockKeyhole />
             </span>
-            <h2>Upgrade to Plus or manage your plan</h2>
+            <h2>Code Insights Plus</h2>
             <p>
-              Sign in with the Google account you use for Ask AI. Plus checkout is currently available
-              to invited accounts.
+              Both plans include 200 hosted Ask AI answers per UTC month. Free includes five. Hosted answers
+              require Code Insights v1.0 or later.
+            </p>
+            <Plans plans={publicPlans} />
+            <p>
+              {checkoutOpen
+                ? 'Plans renew automatically. Cancel renewal here before the next charge.'
+                : 'USD checkout is temporarily unavailable. You can still sign in to manage your account.'}
             </p>
             <a href="/billing/api/auth" className="primary">
               Continue with Google <ArrowRight />
@@ -295,12 +343,21 @@ function Billing() {
                   <h2>Code Insights Plus</h2>
                 </div>
               </div>
+              {!fixed && !issue && !processing && (
+                <Plans
+                  plans={plans}
+                  selected={selected}
+                  choose={account.canCheckout && !busy ? setSelected : undefined}
+                />
+              )}
               {offer && (
                 <>
-                  <p className="number">
-                    {amount}
-                    <span>{pilot ? ' for one month' : ' / month'}</span>
-                  </p>
+                  {fixed && (
+                    <p className="number">
+                      {amount}
+                      <span>{offer.period === 'yearly' ? ' / year' : ' / month'}</span>
+                    </p>
+                  )}
                   <ul>
                     <li>
                       <Check />
@@ -308,7 +365,7 @@ function Billing() {
                     </li>
                     <li>
                       <Check />
-                      Use them anytime, with no daily or weekly cap
+                      Requires Code Insights v1.0 or later
                     </li>
                     {!active && (
                       <li>
@@ -323,7 +380,7 @@ function Billing() {
                 <div className="summary">
                   <div className="row">
                     <span>Subscription</span>
-                    <strong>{stopped && !pilot ? 'Ending' : 'Active'}</strong>
+                    <strong>{stopped ? 'Ending' : 'Active'}</strong>
                   </div>
                   {end && (
                     <div className="row">
@@ -333,7 +390,7 @@ function Billing() {
                   )}
                   <div className="row">
                     <span>Renewal</span>
-                    <strong>{stopped ? 'Off' : 'Monthly'}</strong>
+                    <strong>{stopped ? 'Off' : account.period === 'yearly' ? 'Yearly' : 'Monthly'}</strong>
                   </div>
                 </div>
               )}
@@ -349,36 +406,28 @@ function Billing() {
                   the payment.
                 </p>
               )}
-              {!processing && account.canCheckout && offer && (
+              {!processing && account.canCheckout && offer?.available && (
                 <>
                   <div className="summary">
                     <div className="row">
                       <strong>Due today</strong>
-                      <strong>
-                        {amount} {offer.currency}
-                      </strong>
+                      <strong>{amount}</strong>
                     </div>
                     <p>
-                      {pilot ? 'This is a real payment for one month of Plus. Razorpay Checkout opens here. There is no automatic renewal.' :
-                        'Renews monthly for up to ' + offer.cycles + ' payments. Cancel renewal here before the next charge.'}
+                      Pay {amount} today and every {offer.period === 'monthly' ? 'month' : 'year'} for up to{' '}
+                      {offer.cycles} payments. Cancel renewal here before the next charge.
                     </p>
                   </div>
                   <button className="primary" disabled={!!busy} onClick={pay}>
-                    {pilot ? 'Upgrade to Plus · Pay ' + amount : (account.status === 'created' ? 'Resume' : 'Start') + ' test checkout'} <ArrowRight />
+                    {account.status === 'created' ? 'Resume checkout' : 'Subscribe'} · {amount} <ArrowRight />
                   </button>
+                  <small className="safe">
+                    <LockKeyhole /> Secure checkout with Razorpay
+                  </small>
                 </>
               )}
               {!account.canCheckout && !processing && !issue && !active && (
-                <>
-                  <p>
-                    Plus checkout is by invitation. This Google account doesn’t have access to checkout.
-                    Switch to the account that received the invitation.
-                  </p>
-                  <a className="primary" href="/billing/api/auth">
-                    Switch Google account <ArrowRight />
-                  </a>
-                  <small className="safe">Your Free plan stays available.</small>
-                </>
+                <p>USD checkout is temporarily unavailable. You can keep using Free.</p>
               )}
               {account.canCancel && (
                 <button className="secondary" disabled={!!busy} onClick={() => dialog.current?.showModal()}>
