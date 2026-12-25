@@ -51,8 +51,8 @@ function Usage({ account }: { account: Account }) {
       <div className="meter">
         <h2>Hosted answers</h2>
         <p className="number">
-          {account.remaining}
-          <span> of {account.quota} left</span>
+          {account.remaining.toLocaleString('en-US')}
+          <span> of {account.quota.toLocaleString('en-US')} left</span>
         </p>
         <progress aria-label="Hosted answers remaining" value={account.remaining} max={account.quota} />
         <div className="row small">
@@ -119,6 +119,7 @@ function Billing() {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const [freeQuota, setFreeQuota] = useState(10);
   const [publicPlans, setPublicPlans] = useState<Offer[]>([]);
   const [selected, setSelected] = useState<Period>('monthly');
   const [accepted, setAccepted] = useState(false);
@@ -180,6 +181,7 @@ function Billing() {
         setAvailability('preview');
         return;
       }
+      setFreeQuota(status.freeQuota ?? 10);
       setPublicPlans(status.offers ?? []);
       setSelected(status.offers?.find((o: Offer) => o.available)?.period ?? 'monthly');
       setAvailability('ready');
@@ -317,8 +319,8 @@ function Billing() {
             </span>
             <h2>Code Insights Plus</h2>
             <p>
-              Both plans include 200 hosted Ask AI answers per UTC month. Free includes five. Hosted answers
-              require Code Insights v1.0 or later.
+              Plus includes {publicPlans[0]?.quota.toLocaleString('en-US') ?? '1,000'} hosted Ask AI answers
+              per UTC month. Free includes {freeQuota}. Hosted answers require Code Insights v1.0 or later.
             </p>
             <div className="region">{regionName}</div>
             <Plans plans={publicPlans} />
@@ -381,7 +383,7 @@ function Billing() {
                   <ul>
                     <li>
                       <Check />
-                      {offer.quota} hosted AI answers per UTC month
+                      {offer.quota.toLocaleString('en-US')} hosted AI answers per UTC month
                     </li>
                     <li>
                       <Check />
@@ -390,7 +392,7 @@ function Billing() {
                     {!active && (
                       <li>
                         <Check />
-                        Your usage so far counts toward the total
+                        Free answers never reduce your Plus allowance
                       </li>
                     )}
                   </ul>
