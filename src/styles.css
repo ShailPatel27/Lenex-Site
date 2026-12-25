@@ -133,6 +133,21 @@ main {
   transition: color 160ms ease;
 }
 
+.nav-links .nav-upgrade {
+  color: var(--mint);
+  font-weight: 700;
+  padding-block: 10px;
+}
+
+@media (max-width: 405px) {
+  .brand { gap: 5px; }
+  .brand img { width: 32px; height: 32px; }
+  .brand strong { font-size: .82rem; }
+  .nav-links .nav-upgrade { font-size: .82rem; }
+  .nav-install { padding: 0 9px; }
+  .nav-install svg { display: none; }
+}
+
 .nav-links a:hover {
   color: var(--text);
 }
@@ -807,6 +822,10 @@ footer {
   }
 
   .nav-links {
+    margin-left: auto;
+  }
+
+  .nav-links a:not(.nav-upgrade) {
     display: none;
   }
 

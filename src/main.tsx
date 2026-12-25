@@ -223,7 +223,7 @@ function Hero() {
           <a href="#experience">Experience</a>
           <a href="#insights">Insights</a>
           <a href="#trust">Trust</a>
-          <a href="/billing/">Billing</a>
+          <a className="nav-upgrade" href="/billing/">Upgrade</a>
           <a href={links.github}>GitHub</a>
         </div>
         <a className="nav-install" href={links.marketplace}>

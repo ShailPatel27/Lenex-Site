@@ -269,10 +269,10 @@ function Billing() {
             <span className="icon">
               <LockKeyhole />
             </span>
-            <h2>Manage your Code Insights plan</h2>
+            <h2>Upgrade to Plus or manage your plan</h2>
             <p>
-              Use the Google account you use for Ask AI to check your monthly allowance, upgrade or manage
-              renewal.
+              Sign in with the Google account you use for Ask AI. Plus checkout is currently available
+              to invited accounts.
             </p>
             <a href="/billing/api/auth" className="primary">
               Continue with Google <ArrowRight />
@@ -359,20 +359,26 @@ function Billing() {
                       </strong>
                     </div>
                     <p>
-                      {pilot ? 'This is a real payment for one month of Plus. There is no automatic renewal.' :
+                      {pilot ? 'This is a real payment for one month of Plus. Razorpay Checkout opens here. There is no automatic renewal.' :
                         'Renews monthly for up to ' + offer.cycles + ' payments. Cancel renewal here before the next charge.'}
                     </p>
                   </div>
                   <button className="primary" disabled={!!busy} onClick={pay}>
-                    {pilot ? 'Pay ' + amount + ' with Razorpay' : (account.status === 'created' ? 'Resume' : 'Start') + ' test checkout'} <ArrowRight />
+                    {pilot ? 'Upgrade to Plus · Pay ' + amount : (account.status === 'created' ? 'Resume' : 'Start') + ' test checkout'} <ArrowRight />
                   </button>
                 </>
               )}
               {!account.canCheckout && !processing && !issue && !active && (
-                <p>
-                  Plus checkout is currently by invitation. You can keep using Free or add a
-                  personal API key in VS Code.
-                </p>
+                <>
+                  <p>
+                    Plus checkout is by invitation. This Google account doesn’t have access to checkout.
+                    Switch to the account that received the invitation.
+                  </p>
+                  <a className="primary" href="/billing/api/auth">
+                    Switch Google account <ArrowRight />
+                  </a>
+                  <small className="safe">Your Free plan stays available.</small>
+                </>
               )}
               {account.canCancel && (
                 <button className="secondary" disabled={!!busy} onClick={() => dialog.current?.showModal()}>
