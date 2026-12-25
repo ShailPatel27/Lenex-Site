@@ -703,8 +703,10 @@ h1 {
 }
 
 footer {
+  flex-wrap: wrap;
+  padding-block: 20px;
   min-height: 82px;
-  padding: 0 clamp(18px, 5vw, 74px);
+  padding-inline: clamp(18px, 5vw, 74px);
   display: flex;
   align-items: center;
   gap: 22px;

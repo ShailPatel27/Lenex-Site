@@ -203,6 +203,11 @@ function App() {
         <a href={links.github}>GitHub</a>
         <a href={links.issues}>Issues</a>
         <a href="/billing/">Billing</a>
+        <a href="/policies/#terms">Terms</a>
+        <a href="/policies/#privacy">Privacy</a>
+        <a href="/policies/#refunds">Refunds &amp; cancellation</a>
+        <a href="/policies/#shipping">Shipping</a>
+        <a href="/policies/#contact">Contact</a>
       </footer>
     </main>
   );

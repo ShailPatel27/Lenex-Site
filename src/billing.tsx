@@ -417,6 +417,12 @@ function Billing() {
                       Pay {amount} today and every {offer.period === 'monthly' ? 'month' : 'year'} for up to{' '}
                       {offer.cycles} payments. Cancel renewal here before the next charge.
                     </p>
+                    <p className="purchase-terms">
+                      Request a refund within seven days of each charge. We review requests individually.{' '}
+                      <a href="/policies/#refunds" target="_blank" rel="noopener noreferrer">
+                        Read the policy
+                      </a>
+                    </p>
                   </div>
                   <button className="primary" disabled={!!busy} onClick={pay}>
                     {account.status === 'created' ? 'Resume checkout' : 'Subscribe'} · {amount} <ArrowRight />
@@ -465,6 +471,18 @@ function Billing() {
       </main>
       <footer className="wrap row">
         <span>Lenex · Code Insights</span>
+        <a className="link" href="/policies/#terms">
+          Terms
+        </a>
+        <a className="link" href="/policies/#privacy">
+          Privacy
+        </a>
+        <a className="link" href="/policies/#refunds">
+          Refunds &amp; cancellation
+        </a>
+        <a className="link" href="/policies/#shipping">
+          Shipping
+        </a>
         <a href={support} className="link">
           <Mail /> Billing support
         </a>

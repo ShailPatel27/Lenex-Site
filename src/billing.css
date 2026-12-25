@@ -500,3 +500,9 @@ footer {
 .prices small {
   font-size: 12px;
 }
+
+.purchase-terms a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
