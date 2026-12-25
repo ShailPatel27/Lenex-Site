@@ -2,7 +2,8 @@ export type Period = 'monthly' | 'yearly';
 export type Offer = {
   period: Period;
   amount: number;
-  currency: string;
+  currency: 'USD' | 'INR';
+  preRelease?: boolean;
   quota: number;
   cycles: number;
   available: boolean;
@@ -97,14 +98,20 @@ function loadCheckout(): Promise<Gateway> {
   });
 }
 
-export async function checkout(account: Account, offer: Offer) {
+export function price(offer: Offer) {
+  const value = offer.amount / 100;
+  return offer.currency === 'INR' ? '₹' + value.toLocaleString('en-IN') : 'US$' + value;
+}
+
+export async function checkout(account: Account, offer: Offer, acceptEarlyBilling: boolean) {
   const yearly = offer.period === 'yearly';
   if (
     !account.canCheckout ||
     !offer.available ||
-    offer.currency !== 'USD' ||
+    !['USD', 'INR'].includes(offer.currency) ||
+    (offer.preRelease && !acceptEarlyBilling) ||
     !['monthly', 'yearly'].includes(offer.period) ||
-    offer.amount !== (yearly ? 4500 : 500) ||
+    offer.amount !== (offer.currency === 'INR' ? (yearly ? 418500 : 46500) : yearly ? 4500 : 500) ||
     offer.cycles !== (yearly ? 10 : 120)
   ) {
     throw new Error('Refresh the page to check the latest plan terms.');
@@ -118,7 +125,7 @@ export async function checkout(account: Account, offer: Offer) {
     currency: string;
     period: Period;
     cycles: number;
-  }>('checkout', account.session, { period: offer.period });
+  }>('checkout', account.session, { period: offer.period, currency: offer.currency, acceptEarlyBilling });
   if (
     order.email !== account.email ||
     !order.key.startsWith(account.test ? 'rzp_test_' : 'rzp_live_') ||
@@ -134,7 +141,7 @@ export async function checkout(account: Account, offer: Offer) {
       key: order.key,
       subscription_id: order.subscription,
       name: 'Lenex',
-      description: yearly ? 'Code Insights Plus · US$45 yearly' : 'Code Insights Plus · US$5 monthly',
+      description: 'Code Insights Plus · ' + price(offer) + ' ' + offer.period,
       prefill: { email: order.email },
       theme: { color: '#107956' },
       modal: { ondismiss: () => resolve(null) },

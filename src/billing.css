@@ -506,3 +506,41 @@ footer {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.region {
+  margin-top: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mint);
+}
+.region + .prices {
+  margin-top: 10px;
+}
+.early,
+.guest p.early {
+  margin: 18px 0 0;
+  padding: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #ffe4b4;
+  background: #2d2518;
+  border: 1px solid #665335;
+  border-radius: 12px;
+}
+label.early {
+  cursor: pointer;
+}
+.early input {
+  flex: none;
+  margin: 3px 0 0;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--mint);
+}
+button.primary:disabled {
+  cursor: not-allowed;
+}

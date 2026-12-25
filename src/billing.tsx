@@ -14,7 +14,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { type Account, type Offer, type Period, api, checkout, SignInRequired } from './billingApi';
+import { type Account, type Offer, type Period, api, checkout, price, SignInRequired } from './billingApi';
 import './billing.css';
 
 if (window.self !== window.top) throw new Error('Open billing directly on lenex.dev.');
@@ -90,7 +90,7 @@ function Plans({
         const content = (
           <>
             <strong>{yearly ? 'Yearly' : 'Monthly'}</strong>
-            <span>US${plan.amount / 100}</span>
+            <span>{price(plan)}</span>
             <small>{yearly ? 'Save 25%' : 'Billed monthly'}</small>
           </>
         );
@@ -121,10 +121,13 @@ function Billing() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [publicPlans, setPublicPlans] = useState<Offer[]>([]);
   const [selected, setSelected] = useState<Period>('monthly');
+  const [accepted, setAccepted] = useState(false);
   const plans = account?.offers ?? publicPlans;
   const fixed = account?.paid || account?.status === 'created' || account?.canCancel;
   const offer = plans.find((o) => o.period === (fixed ? account?.period : selected));
-  const amount = offer && 'US$' + offer.amount / 100;
+  const amount = offer && price(offer);
+  const currency = plans[0]?.currency;
+  const regionName = currency === 'INR' ? 'India · INR' : 'International · USD';
   const checkoutOpen = plans.some((o) => o.available);
   const active = account?.paid;
   const stopped = account?.renewalStopped;
@@ -155,6 +158,7 @@ function Billing() {
       throw new SignInRequired('The account changed in another tab. Reload this page to continue.');
     }
     setAccount(next);
+    setAccepted(false);
     if (next.paid) setPending(false);
     return next;
   }
@@ -195,9 +199,9 @@ function Billing() {
   }, []);
 
   function pay() {
-    if (!account || busy || !offer || !offer.available) return;
+    if (!account || busy || !offer || !offer.available || (offer.preRelease && !accepted)) return;
     void run('Opening secure checkout…', async () => {
-      const result = await checkout(account, offer);
+      const result = await checkout(account, offer, accepted);
       if (!result) {
         await refresh(account);
         setNotice('Checkout closed. You can review your plan here at any time.');
@@ -316,11 +320,19 @@ function Billing() {
               Both plans include 200 hosted Ask AI answers per UTC month. Free includes five. Hosted answers
               require Code Insights v1.0 or later.
             </p>
+            <div className="region">{regionName}</div>
             <Plans plans={publicPlans} />
+            {checkoutOpen && publicPlans[0]?.preRelease && (
+              <p className="early">
+                Code Insights v1.0 hasn’t launched yet. Billing starts immediately. Hosted answers will be
+                available only after launch.
+              </p>
+            )}
             <p>
               {checkoutOpen
                 ? 'Plans renew automatically. Cancel renewal here before the next charge.'
-                : 'USD checkout is temporarily unavailable. You can still sign in to manage your account.'}
+                : currency +
+                  ' checkout is temporarily unavailable. You can still sign in to manage your account.'}
             </p>
             <a href="/billing/api/auth" className="primary">
               Continue with Google <ArrowRight />
@@ -343,11 +355,19 @@ function Billing() {
                   <h2>Code Insights Plus</h2>
                 </div>
               </div>
+              {offer && <div className="region">{regionName}</div>}
               {!fixed && !issue && !processing && (
                 <Plans
                   plans={plans}
                   selected={selected}
-                  choose={account.canCheckout && !busy ? setSelected : undefined}
+                  choose={
+                    account.canCheckout && !busy
+                      ? (period) => {
+                          setSelected(period);
+                          setAccepted(false);
+                        }
+                      : undefined
+                  }
                 />
               )}
               {offer && (
@@ -424,7 +444,27 @@ function Billing() {
                       </a>
                     </p>
                   </div>
-                  <button className="primary" disabled={!!busy} onClick={pay}>
+                  {offer.preRelease && (
+                    <label className="early">
+                      <input
+                        type="checkbox"
+                        disabled={!!busy}
+                        checked={accepted}
+                        onChange={(e) => setAccepted(e.currentTarget.checked)}
+                      />
+                      <span>
+                        I understand that{' '}
+                        <strong>billing and the seven-day refund request window start today</strong>. Hosted
+                        answers won’t be available until Code Insights v1.0 launches. The release date is
+                        unconfirmed.
+                      </span>
+                    </label>
+                  )}
+                  <button
+                    className="primary"
+                    disabled={!!busy || (!!offer.preRelease && !accepted)}
+                    onClick={pay}
+                  >
                     {account.status === 'created' ? 'Resume checkout' : 'Subscribe'} · {amount} <ArrowRight />
                   </button>
                   <small className="safe">
@@ -433,7 +473,11 @@ function Billing() {
                 </>
               )}
               {!account.canCheckout && !processing && !issue && !active && (
-                <p>USD checkout is temporarily unavailable. You can keep using Free.</p>
+                <p>
+                  {account.status === 'created'
+                    ? 'Your pending checkout is unavailable here. Return to the original billing region or contact support.'
+                    : currency + ' checkout is temporarily unavailable. You can keep using Free.'}
+                </p>
               )}
               {account.canCancel && (
                 <button className="secondary" disabled={!!busy} onClick={() => dialog.current?.showModal()}>
