@@ -90,6 +90,7 @@ function Billing() {
       currency: offer.currency,
       minimumFractionDigits: 0,
     }).format(offer.amount / 100);
+  const pilot = account?.test === false && offer?.cycles === 1;
   const active = account?.paid;
   const stopped = account?.renewalStopped;
   const end = account?.end && date(account.end);
@@ -298,7 +299,7 @@ function Billing() {
                 <>
                   <p className="number">
                     {amount}
-                    <span> / month</span>
+                    <span>{pilot ? ' for one month' : ' / month'}</span>
                   </p>
                   <ul>
                     <li>
@@ -322,7 +323,7 @@ function Billing() {
                 <div className="summary">
                   <div className="row">
                     <span>Subscription</span>
-                    <strong>{stopped ? 'Ending' : 'Active'}</strong>
+                    <strong>{stopped && !pilot ? 'Ending' : 'Active'}</strong>
                   </div>
                   {end && (
                     <div className="row">
@@ -358,18 +359,18 @@ function Billing() {
                       </strong>
                     </div>
                     <p>
-                      Renews monthly for up to {offer.cycles} payments. Cancel renewal here before the next
-                      charge.
+                      {pilot ? 'This is a real payment for one month of Plus. There is no automatic renewal.' :
+                        'Renews monthly for up to ' + offer.cycles + ' payments. Cancel renewal here before the next charge.'}
                     </p>
                   </div>
                   <button className="primary" disabled={!!busy} onClick={pay}>
-                    {account.status === 'created' ? 'Resume' : 'Start'} test checkout <ArrowRight />
+                    {pilot ? 'Pay ' + amount + ' with Razorpay' : (account.status === 'created' ? 'Resume' : 'Start') + ' test checkout'} <ArrowRight />
                   </button>
                 </>
               )}
               {!account.canCheckout && !processing && !issue && !active && (
                 <p>
-                  Plus checkout is currently open to invited testers. You can keep using Free or add a
+                  Plus checkout is currently by invitation. You can keep using Free or add a
                   personal API key in VS Code.
                 </p>
               )}

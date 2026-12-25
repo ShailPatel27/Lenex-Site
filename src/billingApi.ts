@@ -88,9 +88,16 @@ function loadCheckout(): Promise<Gateway> {
 }
 
 export async function checkout(account: Account) {
+  const pilot = account.test === false && account.offer?.amount === 100 &&
+    account.offer.currency === 'INR' && account.offer.cycles === 1;
+  if (!account.canCheckout || (!account.test && !pilot)) {
+    throw new Error('No eligible checkout. Refresh your account to review your plan.');
+  }
   const Razorpay = await loadCheckout();
-  const order = await api<{ key: string; subscription: string; email: string }>('checkout', account.session);
-  if (order.email !== account.email || !order.key.startsWith('rzp_test_') || !account.test) {
+  const order = await api<{ key: string; subscription: string; email: string; amount?: number; currency?: string; cycles?: number }>('checkout', account.session);
+  if (order.email !== account.email ||
+      !order.key.startsWith(account.test ? 'rzp_test_' : 'rzp_live_') ||
+      (pilot && (order.amount !== 100 || order.currency !== 'INR' || order.cycles !== 1))) {
     throw new Error('Your checkout details changed. Reload to review them before continuing.');
   }
   return new Promise<Result | null>((resolve) => {
@@ -98,7 +105,7 @@ export async function checkout(account: Account) {
       key: order.key,
       subscription_id: order.subscription,
       name: 'Lenex',
-      description: 'Code Insights Plus · Monthly',
+      description: pilot ? 'Code Insights Plus · One month · ₹1' : 'Code Insights Plus · Monthly',
       prefill: { email: order.email },
       theme: { color: '#107956' },
       modal: { ondismiss: () => resolve(null) },
