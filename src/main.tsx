@@ -19,8 +19,8 @@ import './styles.css';
 const links = {
   github: 'https://github.com/ShailPatel27/Code-Insights',
   issues: 'https://github.com/ShailPatel27/Code-Insights/issues',
-  marketplace: import.meta.env.VITE_MARKETPLACE_URL,
-  site: import.meta.env.VITE_SITE_URL,
+  marketplace: import.meta.env.VITE_MARKETPLACE_URL || 'https://marketplace.visualstudio.com/items?itemName=Lenex.code-insights',
+  site: import.meta.env.VITE_SITE_URL || 'https://lenex.dev',
 };
 
 const insightTypes = [
@@ -69,13 +69,13 @@ const flow = [
   },
   {
     label: 'Test',
-    title: 'Run through guided examples that make behavior visible.',
-    text: 'The test experience is designed around before-and-after understanding, not vague output dumps.',
+    title: 'Explore a function with a worked example.',
+    text: 'Compare the original data with the return value to see which operations change the input.',
   },
   {
     label: 'Ask AI',
     title: 'Ask for a plain-English explanation when the static insight is not enough.',
-    text: 'Curated data stays the trust layer; AI becomes the conversational layer on top.',
+    text: 'Ask a follow-up question about a function, its arguments or an unexpected result.',
   },
 ];
 
@@ -202,6 +202,7 @@ function App() {
         <a href={links.site}>{links.site.replace(/^https?:\/\//, '')}</a>
         <a href={links.github}>GitHub</a>
         <a href={links.issues}>Issues</a>
+        <a href="/billing/">Billing</a>
       </footer>
     </main>
   );
@@ -222,6 +223,7 @@ function Hero() {
           <a href="#experience">Experience</a>
           <a href="#insights">Insights</a>
           <a href="#trust">Trust</a>
+          <a href="/billing/">Billing</a>
           <a href={links.github}>GitHub</a>
         </div>
         <a className="nav-install" href={links.marketplace}>

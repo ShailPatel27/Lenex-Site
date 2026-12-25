@@ -73,3 +73,14 @@ Production output is generated in `dist/` after:
 ```bash
 npm run build
 ```
+
+
+## Billing on lenex.dev
+
+The Vite build also creates `dist/billing/index.html`. Serve it directly at `https://lenex.dev/billing/` before any single-page fallback. Keep analytics, injected scripts and session recording off this page. Apply the response headers in `public/_headers` through your host if it does not read this file automatically.
+
+The Code Insights Worker handles `https://lenex.dev/billing/api/*` on the same origin. This requires a Cloudflare-proxied domain and the billing migration. Follow `server/README.md` in the extension project to configure the Worker, Google callback, Razorpay test subscription, webhook and tester list. Keep credentials out of Vite and the website repository.
+
+A static preview can render the layout but cannot sign users in. To exercise the built portal with mock requests, run `node scripts/billing-test.cjs "../../Lenex Website/dist"` from the extension directory. Test both a signed-in VS Code link and direct Google login on the configured domain before releasing.
+
+The static site serves a preview while /billing/api/status.json returns {"ready":false}. The billing Worker takes over this path on the same domain when it is configured. The portal checks availability before using a one-time link or displaying sign-in. Never switch the static response to true.
